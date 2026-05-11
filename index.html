@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ACIKTIM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --p: #6366f1; --s: #22c55e; --r: #ef4444; --b: #3b82f6; --y: #f59e0b; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --border: #e2e8f0; --grad: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); margin: 0; }
+        nav { background: #fff; padding: 15px 6%; border-bottom: 2px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top:0; z-index: 1000; }
+        .logo { font-size: 28px; font-weight: 800; background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .card { background: var(--card); padding: 20px; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 10px 25px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .page { display: none; } .active { display: block; }
+        input, select, button { width: 100%; padding: 14px; margin: 8px 0; border: 2px solid var(--border); border-radius: 12px; font-weight: 600; box-sizing: border-box; }
+        button { background: var(--grad); color: white; border: none; cursor: pointer; text-transform: uppercase; transition: 0.2s; }
+        .btn-red { background: var(--r) !important; } .btn-green { background: var(--s) !important; } .btn-blue { background: var(--b) !important; }
+        .btn-sm { width: auto; padding: 6px 15px; font-size: 11px; margin: 0; }
+        .stat-card { background: var(--grad); color: white; padding: 25px; border-radius: 20px; margin-bottom: 20px; }
+        .stat-card b { font-size: 32px; display: block; }
+        .flex { display: flex; gap: 20px; flex-wrap: wrap; } .col { flex: 1; min-width: 320px; }
+        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid var(--border); }
+        .badge { padding: 5px 10px; border-radius: 8px; font-size: 10px; font-weight: 800; color: white; }
+        .bg-wait { background: var(--y); } .bg-ship { background: var(--b); } .bg-ok { background: var(--s); }
+        .history-card { background: #f1f5f9; border: 1px dashed #cbd5e1; opacity: 0.8; }
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:2000; align-items:center; justify-content:center; }
+        .modal-content { background:var(--card); padding:25px; border-radius:20px; width:90%; max-width:380px; }
+    </style>
+</head>
+<body>
+
+<nav><div class="logo">ACIKTIM</div><div style="display:flex; gap:15px; align-items:center;"><span id="u-tag" style="font-weight:800;"></span><button onclick="location.reload()" class="btn-red btn-sm" style="display:none;" id="logout-btn">ÇIKIŞ</button></div></nav>
+
+<div class="container">
+    <div id="auth-page" class="page active">
+        <div class="card" style="max-width: 380px; margin: auto;">
+            <h2 style="text-align:center;">Giriş / Kayıt</h2>
+            <input type="text" id="auth-u" placeholder="Kullanıcı Adı">
+            <input type="password" id="auth-p" placeholder="Şifre">
+            <select id="auth-r"><option value="customer">Müşteri</option><option value="owner">Dükkan Sahibi</option><option value="courier">Kurye</option></select>
+            <button onclick="handleAuth()">GİRİŞ</button>
+        </div>
+    </div>
+
+    <div id="customer-page" class="page">
+        <div class="flex">
+            <div class="col"><div class="stat-card">Bakiye <b id="wallet-balance">0 TL</b> <button onclick="openWallet()" class="btn-sm btn-green" style="width:100%; margin-top:10px;">PARA YÜKLE</button></div>
+                <h3>Dükkanlar</h3><div id="res-list"></div></div>
+            <div class="col"><div class="card"><h3>Sepet</h3><div id="cart-list"></div><hr><b>Toplam: <span id="cart-total">0 TL</span></b><button onclick="openCheckout()" id="pay-btn" style="display:none; margin-top:10px;">ÖDE</button></div>
+                <h3>Sipariş Takibi</h3><div id="my-orders"></div></div>
+        </div>
+    </div>
+
+    <div id="owner-page" class="page">
+        <div class="stat-card">Dükkan Kasası (%70) <b id="owner-earn">0 TL</b></div>
+        <div class="flex">
+            <div class="col">
+                <h3>🔥 Bekleyen Siparişler</h3><div id="owner-orders"></div>
+                <h3 style="margin-top:30px; color: #64748b;">📜 Geçmiş Siparişler (Arşiv)</h3><div id="owner-history"></div>
+            </div>
+            <div class="col card">
+                <h3>🍔 Menü</h3>
+                <input type="text" id="f-n" placeholder="Yemek"> <input type="number" id="f-p" placeholder="Fiyat">
+                <button onclick="addFood()" class="btn-blue">EKLE</button><div id="owner-menu"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="courier-page" class="page">
+        <div class="stat-card" style="background:var(--b)">Kurye Kasası (%20) <b id="courier-earn">0 TL</b></div>
+        <div class="flex">
+            <div class="col card"><h3>Paket Havuzu</h3><div id="pool-list"></div></div>
+            <div class="col card"><h3>Görevim</h3><div id="active-task"></div></div>
+        </div>
+    </div>
+</div>
+
+<div id="modal" class="modal"><div class="modal-content" id="modal-body"></div></div>
+
+<script>
+    let users = JSON.parse(localStorage.getItem('users')) || [];
+    let restaurants = JSON.parse(localStorage.getItem('restaurants')) || {};
+    let orders = JSON.parse(localStorage.getItem('orders')) || [];
+    let currentUser = null, cart = [];
+
+    const save = () => {
+        localStorage.setItem('users', JSON.stringify(users));
+        localStorage.setItem('restaurants', JSON.stringify(restaurants));
+        localStorage.setItem('orders', JSON.stringify(orders));
+    };
+
+    function handleAuth() {
+        let u = document.getElementById('auth-u').value.trim(), p = document.getElementById('auth-p').value, r = document.getElementById('auth-r').value;
+        if(!u || !p) return alert("Doldur!");
+        let user = users.find(x => x.username.toLowerCase() === u.toLowerCase());
+        if(user) { if(user.password !== p) return alert("Şifre yanlış!"); currentUser = user; } 
+        else { currentUser = { username: u, password: p, role: r, balance: 0 }; users.push(currentUser); save(); }
+        document.getElementById('auth-page').classList.remove('active');
+        document.getElementById(currentUser.role + '-page').classList.add('active');
+        document.getElementById('u-tag').innerText = "@" + currentUser.username;
+        document.getElementById('logout-btn').style.display = 'block';
+        refresh();
+    }
+
+    function refresh() {
+        if(!currentUser) return;
+        if(currentUser.role === 'customer') {
+            document.getElementById('wallet-balance').innerText = currentUser.balance.toFixed(2) + " TL";
+            let list = document.getElementById('res-list'); list.innerHTML = "";
+            Object.keys(restaurants).forEach(res => {
+                if(restaurants[res].length === 0) return;
+                let h = `<div class="card"><b>🏪 ${res}</b>`;
+                restaurants[res].forEach(f => h += `<div class="item-row"><span>${f.name} - ${f.price} TL</span><button onclick="addToCart('${res}','${f.name}',${f.price})" class="btn-sm btn-blue">SEÇ</button></div>`);
+                list.innerHTML += h + "</div>";
+            });
+            document.getElementById('my-orders').innerHTML = orders.filter(o => o.customer === currentUser.username).reverse().map(o => `<div class="card item-row"><span>${o.res}</span> <span class="badge ${o.status === 'Teslim Edildi' ? 'bg-ok' : 'bg-wait'}">${o.status}</span></div>`).join('');
+        }
+        if(currentUser.role === 'owner') {
+            let earn = orders.filter(o => o.res === currentUser.username && o.status === 'Teslim Edildi').reduce((s,o) => s + (o.total * 0.7), 0);
+            document.getElementById('owner-earn').innerText = earn.toFixed(2) + " TL";
+            
+            // Aktifler
+            document.getElementById('owner-orders').innerHTML = orders.filter(o => o.res === currentUser.username && o.status !== 'Teslim Edildi').map(o => `
+                <div class="card">${o.customer} (${o.total} TL) - <b>${o.status}</b><br>
+                ${o.status === 'Hazırlanıyor' ? `<button onclick="setStat(${o.id},'Kurye Bekliyor')" class="btn-sm btn-green" style="margin-top:10px;">HAZIRLA VE GÖNDER</button>` : ''}</div>`).join('');
+            
+            // Arşiv (Teslim Edilenler)
+            document.getElementById('owner-history').innerHTML = orders.filter(o => o.res === currentUser.username && o.status === 'Teslim Edildi').reverse().map(o => `
+                <div class="card history-card item-row"><span>✅ ${o.customer}</span> <span>${o.total} TL</span></div>`).join('');
+
+            let m = restaurants[currentUser.username] || [];
+            document.getElementById('owner-menu').innerHTML = m.map((f,i) => `<div class="item-row">${f.name} - ${f.price} TL <button onclick="delFood(${i})" class="btn-red btn-sm">SİL</button></div>`).join('');
+        }
+        if(currentUser.role === 'courier') {
+            let earn = orders.filter(o => o.courier === currentUser.username && o.status === 'Teslim Edildi').reduce((s,o) => s + (o.total * 0.2), 0);
+            document.getElementById('courier-earn').innerText = earn.toFixed(2) + " TL";
+            document.getElementById('pool-list').innerHTML = orders.filter(o => o.status === 'Kurye Bekliyor').map(o => `<div class="item-row">${o.res} <button onclick="take(${o.id})" class="btn-sm btn-blue">AL</button></div>`).join('');
+            document.getElementById('active-task').innerHTML = orders.filter(o => o.courier === currentUser.username && o.status === 'Yolda').map(o => `<div class="card">${o.customer} paketini teslim et.<br><button onclick="setStat(${o.id},'Teslim Edildi')" class="btn-sm btn-green" style="margin-top:10px;">BİTİR</button></div>`).join('');
+        }
+    }
+
+    function addToCart(res, n, p) { if(cart.length > 0 && cart[0].res !== res) return alert("Tek dükkan!"); cart.push({res, n, p}); updateCart(); }
+    function updateCart() {
+        let t = cart.reduce((s,i) => s+i.p, 0);
+        document.getElementById('cart-list').innerHTML = cart.map((i,idx) => `<div class="item-row">${i.n} <button onclick="cart.splice(${idx},1);updateCart()">X</button></div>`).join('');
+        document.getElementById('cart-total').innerText = t + " TL";
+        document.getElementById('pay-btn').style.display = cart.length > 0 ? 'block' : 'none';
+    }
+
+    function addFood() {
+        let n = document.getElementById('f-n').value, p = parseInt(document.getElementById('f-p').value);
+        if(!n || !p) return; if(!restaurants[currentUser.username]) restaurants[currentUser.username] = [];
+        restaurants[currentUser.username].push({name:n, price:p}); save(); refresh();
+    }
+    function delFood(i) { restaurants[currentUser.username].splice(i,1); save(); refresh(); }
+    function setStat(id, s) { orders.find(x => x.id === id).status = s; save(); refresh(); }
+    function take(id) { let o = orders.find(x => x.id === id); o.courier = currentUser.username; o.status = 'Yolda'; save(); refresh(); }
+
+    function openWallet() {
+        document.getElementById('modal-body').innerHTML = `<h3>Bakiye</h3><input type="number" id="amt" placeholder="Tutar"><button onclick="loadB()">YÜKLE</button><button onclick="closeM()" class="btn-red">İPTAL</button>`;
+        document.getElementById('modal').style.display = 'flex';
+    }
+    function loadB() { 
+        let a = parseFloat(document.getElementById('amt').value); if(!a) return; 
+        currentUser.balance += a; 
+        users[users.findIndex(x => x.username === currentUser.username)].balance = currentUser.balance;
+        save(); refresh(); closeM(); 
+    }
+    function openCheckout() {
+        document.getElementById('modal-body').innerHTML = `<h3>Ödeme</h3><button onclick="pay('c')">KART</button><button onclick="pay('w')">CÜZDAN</button><button onclick="closeM()" class="btn-red">İPTAL</button>`;
+        document.getElementById('modal').style.display = 'flex';
+    }
+    function pay(t) {
+        let tot = cart.reduce((s,i) => s+i.p, 0);
+        if(t === 'w') { if(currentUser.balance < tot) return alert("Para yok!"); currentUser.balance -= tot; users[users.findIndex(x => x.username === currentUser.username)].balance = currentUser.balance; }
+        orders.push({id: Date.now(), customer: currentUser.username, res: cart[0].res, total: tot, status: 'Hazırlanıyor', courier: null});
+        cart = []; updateCart(); save(); refresh(); closeM();
+    }
+    function closeM() { document.getElementById('modal').style.display = 'none'; }
+    setInterval(refresh, 5000);
+</script>
+</body>
+</html>
